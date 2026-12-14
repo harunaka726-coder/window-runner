@@ -1,0 +1,5 @@
+node_modules/
+.cursor/
+*.pptx
+~$*
+index.fixed-baseline.html
