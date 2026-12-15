@@ -197,8 +197,8 @@
     }
 
     .hud-dock .face-roster-btn {
-      width: 2rem;
-      height: 2rem;
+      width: 2.35rem;
+      height: 2.35rem;
       flex-shrink: 0;
     }
 
@@ -286,9 +286,16 @@
     }
 
     .sensor-dock.sensor-dock--overlay .sensor-btn {
+      width: 2.65rem;
+      height: 2.65rem;
       background: rgba(255, 255, 255, 0.94);
       border: 1px solid rgba(43, 45, 47, 0.2);
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+
+    .sensor-dock.sensor-dock--overlay .sensor-btn svg {
+      width: 1.3rem;
+      height: 1.3rem;
     }
 
     .fs-controls {
@@ -304,7 +311,7 @@
       justify-content: center;
       gap: 0.45rem;
       /* Leave room on the right for the fullscreen exit button */
-      padding: 0.45rem 3.1rem 0.7rem 0.55rem;
+      padding: 0.45rem 3.5rem 0.7rem 0.55rem;
       pointer-events: none;
       background: linear-gradient(to top, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0));
     }
@@ -329,8 +336,8 @@
       margin: 0;
       /* Reserve width as if 4 face slots are always present */
       flex: 0 0 auto;
-      width: calc(4 * 2rem + 3 * 0.3rem);
-      min-width: calc(4 * 2rem + 3 * 0.3rem);
+      width: calc(4 * 2.35rem + 3 * 0.3rem);
+      min-width: calc(4 * 2.35rem + 3 * 0.3rem);
       gap: 0.3rem;
       justify-content: flex-start;
     }
@@ -339,21 +346,26 @@
       display: flex;
       align-items: center;
       justify-content: flex-start;
-      gap: 0.35rem;
+      gap: 0.4rem;
       flex-wrap: nowrap;
       width: 100%;
       max-width: 100%;
     }
 
     .hud-dock .icon-btn {
-      width: 2.35rem;
-      height: 2.35rem;
+      width: 2.75rem;
+      height: 2.75rem;
       flex-shrink: 0;
     }
 
     .hud-dock .clone-btn {
-      width: 2.35rem;
-      height: 2.35rem;
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    .hud-dock .icon-btn svg {
+      width: 1.35rem;
+      height: 1.35rem;
     }
 
     .hud-dock .size-pill {
@@ -361,19 +373,20 @@
       width: auto;
       min-width: 3.5rem;
       max-width: 6.5rem;
-      padding: 0.15rem 0.45rem;
+      padding: 0.2rem 0.5rem;
+      min-height: 2.75rem;
     }
 
     .hud-dock .face-roster-btn,
     .hud-dock .face-roster-slot {
-      width: 2rem;
-      height: 2rem;
+      width: 2.35rem;
+      height: 2.35rem;
       flex-shrink: 0;
     }
 
     .face-roster-slot {
-      width: 2rem;
-      height: 2rem;
+      width: 2.35rem;
+      height: 2.35rem;
       border-radius: 50%;
       border: 1px dashed rgba(255, 255, 255, 0.35);
       box-sizing: border-box;
@@ -387,8 +400,8 @@
       bottom: 0.35rem;
       top: auto;
       left: auto;
-      width: 2.35rem;
-      height: 2.35rem;
+      width: 2.75rem;
+      height: 2.75rem;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -627,6 +640,51 @@
     }
 
     .face-crop-stage canvas:active { cursor: grabbing; }
+
+    .face-crop-stage video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+      transform: scaleX(-1);
+      background: #111;
+    }
+
+    .face-crop-stage.is-live video {
+      display: block;
+    }
+
+    .face-crop-stage.is-live canvas {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .face-cam-shutter {
+      display: none;
+      width: 100%;
+      margin: 0;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--ink);
+      border-radius: 999px;
+      background: var(--ink);
+      color: #fff;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .face-sheet.is-face-live .face-cam-shutter {
+      display: block;
+    }
+
+    .face-sheet.is-face-live .face-zoom {
+      opacity: 0.35;
+      pointer-events: none;
+    }
 
     .face-zoom {
       display: flex;
@@ -1055,8 +1113,10 @@
           </button>
         </div>
         <div class="face-crop-stage" id="faceCropStage">
+          <video id="faceCamPreview" playsinline muted autoplay></video>
           <canvas id="faceCrop" width="560" height="560"></canvas>
         </div>
+        <button type="button" class="face-cam-shutter" id="faceCamShutter" data-i18n="faceCapture">Capture</button>
         <div class="face-zoom">
           <input id="faceZoom" type="range" min="100" max="320" value="140" aria-label="Zoom" />
         </div>
@@ -1525,6 +1585,84 @@
   let cropPanY = 0;
   let cropScale = 1.4;
   let cropDrag = null;
+  let faceCamStream = null;
+  let awaitingFacePick = false;
+  let facePickRestoreTimer = 0;
+  const faceCropStage = document.getElementById("faceCropStage");
+  const faceCamPreview = document.getElementById("faceCamPreview");
+  const faceCamShutter = document.getElementById("faceCamShutter");
+  const faceSheet = faceModal ? faceModal.querySelector(".face-sheet") : null;
+
+  function stopFaceCamPreview() {
+    if (faceCamStream) {
+      try { faceCamStream.getTracks().forEach((t) => t.stop()); } catch (_) { /* ignore */ }
+      faceCamStream = null;
+    }
+    if (faceCamPreview) {
+      try { faceCamPreview.srcObject = null; } catch (_) { /* ignore */ }
+    }
+    faceCropStage?.classList.remove("is-live");
+    faceSheet?.classList.remove("is-face-live");
+  }
+
+  async function startFaceCamPreview() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return false;
+    }
+    stopFaceCamPreview();
+    const attempts = [
+      { audio: false, video: { facingMode: { ideal: "user" }, width: { ideal: 720 }, height: { ideal: 720 } } },
+      { audio: false, video: { facingMode: "user" } },
+      { audio: false, video: true },
+    ];
+    let stream = null;
+    for (const c of attempts) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(c);
+        break;
+      } catch (_) { /* try next */ }
+    }
+    if (!stream || !faceCamPreview) return false;
+    faceCamStream = stream;
+    faceCamPreview.srcObject = stream;
+    faceCamPreview.muted = true;
+    faceCamPreview.setAttribute("playsinline", "");
+    faceCamPreview.setAttribute("webkit-playsinline", "");
+    try { await faceCamPreview.play(); } catch (_) { /* ignore */ }
+    faceCropStage?.classList.add("is-live");
+    faceSheet?.classList.add("is-face-live");
+    return true;
+  }
+
+  function captureFaceCamPreview() {
+    if (!faceCamPreview || faceCamPreview.readyState < 2) return Promise.resolve(false);
+    const vw = faceCamPreview.videoWidth || 640;
+    const vh = faceCamPreview.videoHeight || 640;
+    if (!vw || !vh) return Promise.resolve(false);
+    const off = document.createElement("canvas");
+    off.width = vw;
+    off.height = vh;
+    const octx = off.getContext("2d");
+    // Mirror to match preview
+    octx.translate(vw, 0);
+    octx.scale(-1, 1);
+    octx.drawImage(faceCamPreview, 0, 0, vw, vh);
+    stopFaceCamPreview();
+    const dataUrl = off.toDataURL("image/jpeg", 0.92);
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        cropSrc = img;
+        cropPanX = 0;
+        cropPanY = 0;
+        cropScale = Number(faceZoom.value) / 100;
+        redrawFaceCrop();
+        resolve(true);
+      };
+      img.onerror = () => resolve(false);
+      img.src = dataUrl;
+    });
+  }
 
   function openFaceModal() {
     // Keep overlay inside the fullscreen element so FS does not collapse.
@@ -1533,10 +1671,40 @@
     faceModal.setAttribute("open", "");
   }
   function closeFaceModal() {
+    stopFaceCamPreview();
     faceModal.removeAttribute("open");
     // Prefer parking modal outside viewport when windowed
     if (!fsElement()) document.body.appendChild(faceModal);
     restoreFullscreenIfNeeded();
+  }
+
+  function scheduleFacePickRestore() {
+    clearTimeout(facePickRestoreTimer);
+    let attempts = 0;
+    const tick = async () => {
+      attempts += 1;
+      if (!wantFullscreen) {
+        awaitingFacePick = false;
+        return;
+      }
+      // Don't fight the system picker while the page is hidden.
+      if (document.visibilityState === "hidden") {
+        facePickRestoreTimer = setTimeout(tick, 400);
+        return;
+      }
+      await restoreFullscreenIfNeeded();
+      if (faceModal.hasAttribute("open") && fsElement() === viewportEl) {
+        viewportEl.appendChild(faceModal);
+      }
+      await lockLandscapeSafe();
+      const stillOut = fsElement() !== viewportEl;
+      if (stillOut && attempts < 8) {
+        facePickRestoreTimer = setTimeout(tick, attempts < 3 ? 350 : 700);
+      } else {
+        awaitingFacePick = false;
+      }
+    };
+    facePickRestoreTimer = setTimeout(tick, 180);
   }
 
   function redrawFaceCrop() {
@@ -1571,15 +1739,51 @@
 
   faceBtn.addEventListener("click", openFaceModal);
   document.getElementById("faceCloseBtn").addEventListener("click", closeFaceModal);
-  document.getElementById("faceCamBtn").addEventListener("click", () => faceFileCam.click());
-  document.getElementById("faceAlbumBtn").addEventListener("click", () => faceFileAlbum.click());
+  document.getElementById("faceCamBtn").addEventListener("click", async () => {
+    // Prefer in-page preview so fullscreen/landscape is not dropped by the system picker.
+    if (faceCropStage?.classList.contains("is-live")) {
+      await captureFaceCamPreview();
+      return;
+    }
+    const ok = await startFaceCamPreview();
+    if (!ok) {
+      awaitingFacePick = true;
+      try { faceFileCam.value = ""; } catch (_) { /* ignore */ }
+      faceFileCam.click();
+      scheduleFacePickRestore();
+    }
+  });
+  document.getElementById("faceAlbumBtn").addEventListener("click", () => {
+    stopFaceCamPreview();
+    awaitingFacePick = true;
+    try { faceFileAlbum.value = ""; } catch (_) { /* ignore */ }
+    faceFileAlbum.click();
+    scheduleFacePickRestore();
+  });
+  if (faceCamShutter) {
+    faceCamShutter.addEventListener("click", () => { captureFaceCamPreview(); });
+  }
   faceFileCam.addEventListener("change", (e) => {
+    awaitingFacePick = false;
     loadCropSource(e.target.files?.[0]);
-    restoreFullscreenIfNeeded();
+    scheduleFacePickRestore();
   });
   faceFileAlbum.addEventListener("change", (e) => {
+    awaitingFacePick = false;
     loadCropSource(e.target.files?.[0]);
-    restoreFullscreenIfNeeded();
+    scheduleFacePickRestore();
+  });
+  window.addEventListener("focus", () => {
+    if (awaitingFacePick || (wantFullscreen && faceModal.hasAttribute("open"))) {
+      scheduleFacePickRestore();
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    if (awaitingFacePick || (wantFullscreen && faceModal.hasAttribute("open"))) {
+      awaitingFacePick = false;
+      scheduleFacePickRestore();
+    }
   });
   faceZoom.addEventListener("input", () => {
     cropScale = Number(faceZoom.value) / 100;
@@ -1626,6 +1830,7 @@
   faceCrop.addEventListener("pointercancel", endCropPtr);
 
   document.getElementById("faceClearBtn").addEventListener("click", () => {
+    stopFaceCamPreview();
     if (selected === null) {
       allFigures().forEach((f) => { f.faceImg = null; });
     } else {
@@ -1640,7 +1845,10 @@
     // Keep popup open — clear selection preview only
   });
 
-  document.getElementById("faceApplyBtn").addEventListener("click", () => {
+  document.getElementById("faceApplyBtn").addEventListener("click", async () => {
+    if (faceCropStage?.classList.contains("is-live")) {
+      await captureFaceCamPreview();
+    }
     if (!cropSrc) { closeFaceModal(); return; }
     redrawFaceCrop();
     const out = document.createElement("canvas");
@@ -1786,6 +1994,13 @@
     placeChrome(on);
   }
 
+  async function lockLandscapeSafe() {
+    try {
+      const o = screen.orientation;
+      if (o && typeof o.lock === "function") await o.lock("landscape");
+    } catch (_) { /* iOS / unsupported */ }
+  }
+
   async function enterLandscapeFullscreen() {
     wantFullscreen = true;
     const el = viewportEl;
@@ -1798,15 +2013,16 @@
         else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
       } catch (__) { /* ignore */ }
     }
-    try {
-      const o = screen.orientation;
-      if (o && typeof o.lock === "function") await o.lock("landscape");
-    } catch (_) { /* iOS / unsupported — CSS still fills the screen */ }
+    await lockLandscapeSafe();
     syncFsButton();
+    if (faceModal.hasAttribute("open") && fsElement() === viewportEl) {
+      viewportEl.appendChild(faceModal);
+    }
   }
 
   async function exitFullscreen() {
     wantFullscreen = false;
+    awaitingFacePick = false;
     try {
       if (document.exitFullscreen) await document.exitFullscreen();
       else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
@@ -1823,6 +2039,8 @@
     if (!wantFullscreen) return;
     if (fsElement() === viewportEl) {
       placeChrome(true);
+      if (faceModal.hasAttribute("open")) viewportEl.appendChild(faceModal);
+      await lockLandscapeSafe();
       return;
     }
     await enterLandscapeFullscreen();
@@ -1836,13 +2054,19 @@
     syncFsButton();
     if (wantFullscreen && fsElement() !== viewportEl) {
       // Permission / file pickers can drop FS — try to recover.
-      setTimeout(() => { restoreFullscreenIfNeeded(); }, 250);
+      scheduleFacePickRestore();
+    } else if (wantFullscreen && fsElement() === viewportEl) {
+      lockLandscapeSafe();
+      if (faceModal.hasAttribute("open")) viewportEl.appendChild(faceModal);
     }
   });
   document.addEventListener("webkitfullscreenchange", () => {
     syncFsButton();
     if (wantFullscreen && fsElement() !== viewportEl) {
-      setTimeout(() => { restoreFullscreenIfNeeded(); }, 250);
+      scheduleFacePickRestore();
+    } else if (wantFullscreen && fsElement() === viewportEl) {
+      lockLandscapeSafe();
+      if (faceModal.hasAttribute("open")) viewportEl.appendChild(faceModal);
     }
   });
   syncFsButton();

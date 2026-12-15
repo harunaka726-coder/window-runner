@@ -26,6 +26,7 @@
       sensorNudge: "Please turn on the camera and GPS.",
       shareText: "Look at that runner racing past the window!",
       shareCopied: "Link copied",
+      faceCapture: "Capture",
     },
     es: {
       language: "Idioma",
@@ -53,6 +54,7 @@
       sensorNudge: "Activa la cámara y el GPS.",
       shareText: "¡Mira a ese corredor pasando por la ventana!",
       shareCopied: "Enlace copiado",
+      faceCapture: "Capturar",
     },
     zh: {
       language: "语言",
@@ -80,6 +82,7 @@
       sensorNudge: "请打开摄像头和 GPS。",
       shareText: "快看窗外那个奔跑的小人！",
       shareCopied: "链接已复制",
+      faceCapture: "拍照",
     },
     ja: {
       language: "言語",
@@ -107,6 +110,7 @@
       sensorNudge: "カメラ、GPSをオンにしてください",
       shareText: "車窓のランナー、見てみて！",
       shareCopied: "リンクをコピーしました",
+      faceCapture: "撮影",
     },
   };
 
