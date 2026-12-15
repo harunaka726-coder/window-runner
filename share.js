@@ -1,16 +1,8 @@
 (() => {
+  const CANONICAL_HOME = "https://windowrunner.harunakajima.com/";
+
   function homeUrl() {
-    try {
-      const u = new URL(location.href);
-      u.hash = "";
-      u.search = "";
-      if (/howto\.html$/i.test(u.pathname)) {
-        u.pathname = u.pathname.replace(/howto\.html$/i, "index.html");
-      }
-      return u.href;
-    } catch (_) {
-      return String(location.href || "").split("#")[0];
-    }
+    return CANONICAL_HOME;
   }
 
   function showShareToast(message) {
