@@ -6,29 +6,60 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Window Runner</title>
+  <link rel="icon" href="pictures/icon.png" type="image/png" />
+  <link rel="apple-touch-icon" href="pictures/icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,600;8..144,700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="site.css" />
+  <script>
+    // Hide tips before paint if already dismissed (avoids leftover text under footer)
+    try {
+      if (localStorage.getItem("wr-howto-seen")) {
+        document.documentElement.classList.add("wr-tips-done");
+      }
+    } catch (_) {}
+  </script>
   <style>
+    html.wr-tips-done #welcomeModal,
+    #welcomeModal[hidden],
+    #welcomeModal.is-closed {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      position: fixed !important;
+      inset: auto !important;
+      width: 0 !important;
+      height: 0 !important;
+      overflow: hidden !important;
+      opacity: 0 !important;
+    }
+    body.is-fullscreen .app-header,
+    body.is-fullscreen .sensor-bar,
+    body.is-fullscreen .window-bar,
+    body.is-fullscreen .site-chrome,
+    body.is-fullscreen .scenery-panel,
+    body.is-fullscreen .controls,
+    body.is-fullscreen #welcomeModal {
+      display: none !important;
+    }
     :root {
-      /* Window Runner — white base, orange points */
       --ink: #2b2d2f;
       --orange: #F76D2A;
       --bg0: #ffffff;
       --bg1: #ffffff;
       --surface: #ffffff;
-      --line: rgba(43, 45, 47, 0.12);
+      --line: rgba(43, 45, 47, 0.14);
       --text: var(--ink);
-      --muted: rgba(43, 45, 47, 0.58);
-      --accent: var(--orange);
-      --accent-2: var(--orange);
-      --accent-container: rgba(247, 109, 42, 0.12);
+      --muted: rgba(43, 45, 47, 0.55);
+      --accent: var(--ink);
+      --accent-2: var(--ink);
+      --accent-container: rgba(43, 45, 47, 0.08);
       --on-accent: #ffffff;
       --track: rgba(43, 45, 47, 0.1);
-      --shadow: 0 1px 2px rgba(43, 45, 47, 0.08), 0 4px 14px rgba(43, 45, 47, 0.06);
-      --shape-xl: 28px;
-      --shape-lg: 20px;
+      --shadow: 0 1px 2px rgba(43, 45, 47, 0.06), 0 2px 8px rgba(43, 45, 47, 0.04);
+      --shape-xl: 20px;
+      --shape-lg: 14px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -45,6 +76,8 @@
       padding-bottom: calc(var(--footer-h) + var(--ad-h) + env(safe-area-inset-bottom, 0px));
     }
 
+    [hidden] { display: none !important; }
+
     /* Hide settings only — keep the usual framed stage size until fullscreen */
     body.play-mode .ui-chrome {
       display: none !important;
@@ -52,23 +85,6 @@
 
     body.play-mode .ground-label {
       display: none;
-    }
-
-    .stage {
-      width: min(920px, 94vw);
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-      padding: 1.1rem 0 1.5rem;
-      flex: 1;
-    }
-
-    .app-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      min-height: 2.5rem;
     }
 
     .visually-hidden {
@@ -79,37 +95,31 @@
       clip: rect(0, 0, 0, 0);
     }
 
-    .app-header h1.logo {
-      font-size: 1.4rem;
-      font-weight: 800;
-      letter-spacing: -0.04em;
-      line-height: 1.1;
-      color: var(--orange);
-    }
-
-    .app-header h1.logo .logo-b {
-      margin-left: 0.18em;
-    }
-
     .fs-logo {
       display: none;
       position: absolute;
       z-index: 5;
-      left: 0.85rem;
-      top: 0.7rem;
+      left: 50%;
+      top: max(0.85rem, env(safe-area-inset-top, 0px));
+      transform: translateX(-50%);
       margin: 0;
-      font-size: 1.15rem;
+      font-size: 1.05rem;
       font-weight: 800;
       letter-spacing: -0.04em;
       color: #fff;
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
       pointer-events: none;
       font-family: "Roboto Flex", system-ui, sans-serif;
+      white-space: nowrap;
     }
 
     #viewport:fullscreen .fs-logo,
     #viewport:-webkit-full-screen .fs-logo {
       display: block;
+    }
+
+    body.is-fullscreen .sensor-bar {
+      display: none;
     }
 
     .canvas-wrap {
@@ -118,25 +128,32 @@
       overflow: hidden;
       border: 1px solid var(--line);
       background: #fff;
-      box-shadow: var(--shadow);
+      box-shadow: none;
       aspect-ratio: 900 / 520; /* taller playfield ≈ 1.73:1 */
     }
+
+    .ico-sketch { display: none !important; }
 
     .dock {
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 0.55rem;
-      flex-wrap: wrap;
+      justify-content: stretch;
+      gap: 0.45rem;
+      flex-wrap: nowrap;
       padding: 0.15rem 0 0.25rem;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
     }
 
     .window-bar {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 0.45rem;
-      padding: 0.15rem 0 0.25rem;
+      align-items: stretch;
+      gap: 0.3rem;
+      padding: 0.05rem 0 0.15rem;
+      margin-top: 0.1rem;
+      width: 100%;
     }
 
     .face-roster {
@@ -168,8 +185,103 @@
     }
 
     .face-roster-btn.is-selected {
-      border-color: var(--orange);
-      box-shadow: 0 0 0 2px rgba(247, 109, 42, 0.28);
+      border-color: var(--ink);
+      box-shadow: 0 0 0 1px rgba(43, 45, 47, 0.2);
+    }
+
+    .hud-dock .face-roster-btn {
+      width: 2rem;
+      height: 2rem;
+      flex-shrink: 0;
+    }
+
+    #faceCamBtn .cam-lens {
+      fill: #fff;
+    }
+
+    .sensor-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin: 0 0 0.2rem;
+      min-height: 2.3rem;
+    }
+
+    .sensor-nudge {
+      margin: 0;
+      padding: 0;
+      font-size: 0.78rem;
+      line-height: 1.3;
+      color: #5f6368;
+      text-align: left;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .sensor-dock {
+      position: static;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-shrink: 0;
+    }
+
+    .sensor-btn {
+      width: 2.35rem;
+      height: 2.35rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: #fff;
+      color: #5f6368;
+      box-shadow: none;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .sensor-btn svg {
+      width: 1.15rem;
+      height: 1.15rem;
+      display: block;
+    }
+
+    .sensor-btn .cam-lens {
+      fill: currentColor;
+    }
+
+    #camBtn.on,
+    #gpsBtn.on {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+    }
+
+    #camBtn.on .cam-lens {
+      fill: #fff;
+    }
+
+    /* Fullscreen: sensor buttons overlay inside the frame */
+    .sensor-dock.sensor-dock--overlay {
+      position: absolute;
+      top: max(0.55rem, env(safe-area-inset-top, 0px));
+      left: max(0.55rem, env(safe-area-inset-left, 0px));
+      pointer-events: none;
+    }
+
+    .sensor-dock.sensor-dock--overlay > * {
+      pointer-events: auto;
+    }
+
+    .sensor-dock.sensor-dock--overlay .sensor-btn {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(43, 45, 47, 0.2);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
     }
 
     .fs-controls {
@@ -179,10 +291,13 @@
       right: 0;
       bottom: 0;
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
+      flex-wrap: nowrap;
       align-items: center;
-      gap: 0.4rem;
-      padding: 0.45rem 0.75rem 0.7rem;
+      justify-content: center;
+      gap: 0.45rem;
+      /* Leave room on the right for the fullscreen exit button */
+      padding: 0.45rem 3.1rem 0.7rem 0.55rem;
       pointer-events: none;
       background: linear-gradient(to top, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0));
     }
@@ -196,38 +311,85 @@
       background: transparent;
       padding: 0;
       width: 100%;
-      justify-content: center;
+      max-width: 100%;
+      justify-content: stretch;
     }
 
-    .fs-controls .face-roster {
+    .fs-controls .face-roster,
+    .hud-dock .face-roster {
       min-height: 0;
+      display: inline-flex;
+      margin: 0;
+      /* Reserve width as if 4 face slots are always present */
+      flex: 0 0 auto;
+      width: calc(4 * 2rem + 3 * 0.3rem);
+      min-width: calc(4 * 2rem + 3 * 0.3rem);
+      gap: 0.3rem;
+      justify-content: flex-start;
     }
 
     .hud-dock {
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 0.35rem;
+      flex-wrap: nowrap;
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .hud-dock .icon-btn {
+      width: 2.35rem;
+      height: 2.35rem;
+      flex-shrink: 0;
+    }
+
+    .hud-dock .clone-pill .icon-btn {
+      width: 2.05rem;
+      height: 2.05rem;
+    }
+
+    .hud-dock .size-pill {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 3.5rem;
+      max-width: 6.5rem;
+      padding: 0.15rem 0.45rem;
+    }
+
+    .hud-dock .face-roster-btn,
+    .hud-dock .face-roster-slot {
+      width: 2rem;
+      height: 2rem;
+      flex-shrink: 0;
+    }
+
+    .face-roster-slot {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.35);
+      box-sizing: border-box;
+      pointer-events: none;
     }
 
     #fsBtn {
       position: absolute;
       z-index: 6;
-      right: 0.45rem;
-      top: 0.55rem;
-      bottom: auto;
+      right: 0.35rem;
+      bottom: 0.35rem;
+      top: auto;
       left: auto;
-      width: 2.5rem;
-      height: 2.5rem;
+      width: 2.35rem;
+      height: 2.35rem;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       padding: 0;
-      border: none;
-      border-radius: 0.75rem;
-      color: #fff;
-      background: transparent;
+      border: 1px solid rgba(43, 45, 47, 0.2);
+      border-radius: 0.65rem;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.94);
       box-shadow: none;
       cursor: pointer;
       touch-action: manipulation;
@@ -237,113 +399,115 @@
     }
 
     #fsBtn svg {
-      width: 1.3rem;
-      height: 1.3rem;
+      width: 1.2rem;
+      height: 1.2rem;
       display: block;
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
-      color: #fff;
+      filter: none;
+      color: currentColor;
     }
 
     #viewport:fullscreen #fsBtn,
     #viewport:-webkit-full-screen #fsBtn {
-      right: 0.55rem;
-      top: 0.55rem;
-      bottom: auto;
-      color: #fff;
-    }
-
-    #viewport:fullscreen #fsBtn svg,
-    #viewport:-webkit-full-screen #fsBtn svg {
-      color: #fff;
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
-    }
-
-    #camBtn.on {
-      background: var(--orange);
-      color: var(--on-accent);
-    }
-
-    #camBtn .cam-lens {
-      fill: #fff;
-    }
-
-    #camBtn.on .cam-lens {
-      fill: #fff;
+      right: max(0.35rem, env(safe-area-inset-right, 0px));
+      bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
+      top: auto;
+      z-index: 8;
     }
 
     .icon-btn {
-      width: 3rem;
-      height: 3rem;
+      width: 2.65rem;
+      height: 2.65rem;
+      flex-shrink: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       border: 1px solid var(--line);
-      border-radius: 1rem;
-      background: var(--surface);
+      border-radius: 0.85rem;
+      background: #fff;
       color: var(--text);
-      box-shadow: var(--shadow);
+      box-shadow: none;
       cursor: pointer;
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
-      transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+      transition: transform 140ms ease;
     }
 
-    .icon-btn svg { width: 1.35rem; height: 1.35rem; display: block; }
-    .icon-btn:active { transform: scale(0.94); }
+    .icon-btn svg { width: 1.25rem; height: 1.25rem; display: block; }
+    .icon-btn:active { transform: scale(0.96); }
     .icon-btn:disabled { opacity: 0.35; pointer-events: none; }
 
     .icon-btn.primary {
-      background: var(--accent);
-      color: var(--on-accent);
-      border-color: transparent;
-      box-shadow: 0 2px 6px rgba(247, 109, 42, 0.35), 0 6px 16px rgba(247, 109, 42, 0.16);
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      box-shadow: none;
       width: auto;
-      min-width: 3.25rem;
-      padding: 0 0.85rem;
+      min-width: 2.65rem;
+      padding: 0 0.7rem;
       border-radius: 999px;
     }
 
     .size-pill {
       display: inline-flex;
       align-items: center;
-      gap: 0.35rem;
-      padding: 0.35rem 0.75rem;
+      gap: 0.25rem;
+      padding: 0.2rem 0.65rem;
       border-radius: 999px;
-      background: var(--surface);
-      box-shadow: var(--shadow);
-      min-width: 7.5rem;
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: none;
+      flex: 1 1 auto;
+      width: auto;
+      min-width: 7rem;
+      max-width: none;
+      position: relative;
+      z-index: 0;
+      overflow: hidden;
     }
 
     .size-pill input[type="range"] {
-      width: 6.5rem;
+      width: 100%;
+      min-width: 0;
       accent-color: var(--accent);
       cursor: pointer;
+      margin: 0;
     }
+
 
     .clone-pill {
       display: inline-flex;
       align-items: center;
-      gap: 0.15rem;
-      padding: 0.2rem;
+      gap: 0.1rem;
+      padding: 0.15rem;
       border-radius: 999px;
-      background: var(--surface);
-      box-shadow: var(--shadow);
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: none;
+      flex-shrink: 0;
     }
 
     .clone-pill .icon-btn {
       box-shadow: none;
-      width: 2.5rem;
-      height: 2.5rem;
-      font-size: 1.35rem;
+      width: 2.35rem;
+      height: 2.35rem;
+      font-size: 1.25rem;
       font-weight: 600;
       line-height: 1;
     }
 
-    #faceBtn {
+    .dock .icon-btn.primary {
+      min-width: 2.75rem;
+      padding: 0 0.55rem;
+    }
+
+    #faceBtn.icon-btn {
       border-radius: 50%;
       overflow: hidden;
       padding: 0;
       position: relative;
+      z-index: 1;
+      flex: 0 0 auto;
+      margin-left: 0.2rem;
     }
 
     #faceBtn .face-avatar {
@@ -375,13 +539,54 @@
     #viewport:fullscreen .face-overlay,
     #viewport:-webkit-full-screen .face-overlay {
       position: absolute;
+      padding: 0.35rem;
+      place-items: center;
+      align-content: center;
     }
 
     .face-overlay .face-sheet {
       width: min(420px, 94vw);
+      max-height: min(92vh, 640px);
+      overflow: auto;
+      border: 1px solid var(--line);
       border-radius: var(--shape-xl);
-      background: var(--surface);
-      box-shadow: 0 16px 48px rgba(43, 45, 47, 0.28);
+      background: #fff;
+      box-shadow: var(--shadow);
+    }
+
+    #viewport:fullscreen .face-overlay .face-sheet,
+    #viewport:-webkit-full-screen .face-overlay .face-sheet {
+      width: min(240px, 72vw);
+      max-height: none;
+      overflow: hidden;
+      padding: 0.4rem 0.5rem 0.45rem;
+      gap: 0.3rem;
+    }
+
+    #viewport:fullscreen .face-crop-stage,
+    #viewport:-webkit-full-screen .face-crop-stage {
+      width: min(112px, 28vw);
+      height: min(112px, 28vw);
+    }
+
+    #viewport:fullscreen .face-sheet-top strong,
+    #viewport:-webkit-full-screen .face-sheet-top strong {
+      font-size: 0.82rem;
+    }
+
+    #viewport:fullscreen .face-sheet-top .icon-btn,
+    #viewport:-webkit-full-screen .face-sheet-top .icon-btn,
+    #viewport:fullscreen .face-pick-row .icon-btn,
+    #viewport:-webkit-full-screen .face-pick-row .icon-btn,
+    #viewport:fullscreen .face-sheet-actions .icon-btn,
+    #viewport:-webkit-full-screen .face-sheet-actions .icon-btn {
+      width: 1.9rem;
+      height: 1.9rem;
+    }
+
+    #viewport:fullscreen .face-zoom,
+    #viewport:-webkit-full-screen .face-zoom {
+      gap: 0.35rem;
     }
 
     .face-sheet {
@@ -502,7 +707,7 @@
 
     #fsBtn .ico-exit { display: none; }
     #fsBtn[aria-pressed="true"] .ico-expand { display: none; }
-    #fsBtn[aria-pressed="true"] .ico-exit { display: block; }
+    #fsBtn[aria-pressed="true"] .ico-exit.ico-fill { display: block; }
     #fsBtn:active { transform: scale(0.94); }
 
     #viewport:fullscreen,
@@ -519,9 +724,9 @@
     .scenery-panel {
       border: 1px solid var(--line);
       border-radius: var(--shape-lg);
-      background: var(--surface);
+      background: #fff;
       overflow: hidden;
-      box-shadow: var(--shadow);
+      box-shadow: none;
     }
 
     .scenery-panel summary {
@@ -590,8 +795,8 @@
       padding: 1rem 1.15rem;
       border-radius: var(--shape-lg);
       border: 1px solid var(--line);
-      background: var(--surface);
-      box-shadow: var(--shadow);
+      background: #fff;
+      box-shadow: none;
     }
 
     .row {
@@ -738,14 +943,22 @@
 <body class="play-mode site-page">
   <div class="stage">
     <header class="app-header">
-      <h1 class="logo"><span class="logo-a">Window</span><span class="logo-b">Runner</span></h1>
+      <a class="logo" href="index.html" aria-label="Window Runner">
+        <img class="logo-icon" src="pictures/icon.png" width="28" height="28" alt="" />
+        <span class="logo-a">Window</span><span class="logo-b">Runner</span>
+      </a>
       <div class="top-actions">
-        <a class="top-btn" href="howto.html" data-i18n="howto">How to play</a>
-        <button type="button" class="top-btn" id="shareBtn" data-i18n="share">Share</button>
-        <div class="lang-wrap">
-          <svg class="globe" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-3.1a15.5 15.5 0 0 0-1.4-3.6A8.03 8.03 0 0 1 18.9 8zM12 4c.8 0 2.1 1.7 2.8 4H9.2C9.9 5.7 11.2 4 12 4zM4.1 14A7.96 7.96 0 0 1 4 12c0-.7.1-1.4.2-2h3.3c-.1.7-.2 1.3-.2 2s.1 1.3.2 2H4.1zm1 2h3.1c.3 1.3.8 2.6 1.4 3.6A8.03 8.03 0 0 1 5.1 16zM8.2 8H5.1A8.03 8.03 0 0 1 8.2 4.4 15.5 15.5 0 0 0 8.2 8zM12 20c-.8 0-2.1-1.7-2.8-4h5.6c-.7 2.3-2 4-2.8 4zm3.5-6H8.5c-.1-.7-.2-1.3-.2-2s.1-1.3.2-2h7c.1.7.2 1.3.2 2s-.1 1.3-.2 2zm.3 5.6c.6-1 .1-2.3 1.4-3.6h3.1a8.03 8.03 0 0 1-4.5 3.6zM16.5 8c.3-1.3.8-2.6 1.4-3.6A8.03 8.03 0 0 1 18.9 8h-2.4z"/></svg>
+        <a class="top-btn icon-only" href="howto.html" data-i18n-aria="howto" aria-label="How to play" title="How to play">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg>
+        </a>
+        <button type="button" class="top-btn icon-only" id="shareBtn" data-share data-i18n-aria="share" aria-label="Share" title="Share">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+        </button>
+        <div class="lang-wrap icon-only">
+          <svg class="globe ico-fill" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-3.1a15.5 15.5 0 0 0-1.4-3.6A8.03 8.03 0 0 1 18.9 8zM12 4c.8 0 2.1 1.7 2.8 4H9.2C9.9 5.7 11.2 4 12 4zM4.1 14A7.96 7.96 0 0 1 4 12c0-.7.1-1.4.2-2h3.3c-.1.7-.2 1.3-.2 2s.1 1.3.2 2H4.1zm1 2h3.1c.3 1.3.8 2.6 1.4 3.6A8.03 8.03 0 0 1 5.1 16zM8.2 8H5.1A8.03 8.03 0 0 1 8.2 4.4 15.5 15.5 0 0 0 8.2 8zM12 20c-.8 0-2.1-1.7-2.8-4h5.6c-.7 2.3-2 4-2.8 4zm3.5-6H8.5c-.1-.7-.2-1.3-.2-2s.1-1.3.2-2h7c.1.7.2 1.3.2 2s-.1 1.3-.2 2zm.3 5.6c.6-1 .1-2.3 1.4-3.6h3.1a8.03 8.03 0 0 1-4.5 3.6zM16.5 8c.3-1.3.8-2.6 1.4-3.6A8.03 8.03 0 0 1 18.9 8h-2.4z"/></svg>
+          <svg class="globe ico-sketch" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 12h15M12 4.2c2.2 2.4 3.3 4.8 3.3 7.8S14.2 17.4 12 19.8M12 4.2C9.8 6.6 8.7 9 8.7 12s1.1 5.4 3.3 7.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
           <label class="visually-hidden" for="langSelect" data-i18n="language">Language</label>
-          <select id="langSelect" aria-label="Language">
+          <select id="langSelect" aria-label="Language" title="Language">
             <option value="auto">Auto</option>
             <option value="en">English</option>
             <option value="es">Español</option>
@@ -756,6 +969,31 @@
       </div>
     </header>
 
+    <div class="sensor-bar" id="sensorBar">
+      <div class="sensor-dock" id="sensorDock">
+        <button type="button" class="sensor-btn" id="camBtn" aria-label="Camera" aria-pressed="false">
+          <svg class="ico-fill" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M20 5h-3.17l-1.83-2H9l-1.83 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-8 13c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/>
+            <circle class="cam-lens" cx="12" cy="13" r="3.35"/>
+          </svg>
+          <svg class="ico-sketch" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M8.2 7.2 9.4 5.3h5.2l1.3 1.9H19a1.6 1.6 0 0 1 1.6 1.6v9.2a1.6 1.6 0 0 1-1.6 1.6H5a1.6 1.6 0 0 1-1.6-1.6V8.8A1.6 1.6 0 0 1 5 7.2h3.2z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <circle cx="12" cy="13.1" r="3.2" stroke="currentColor" stroke-width="1.7"/>
+          </svg>
+        </button>
+        <button type="button" class="sensor-btn" id="gpsBtn" aria-label="GPS" aria-pressed="false">
+          <svg class="ico-fill" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/>
+          </svg>
+          <svg class="ico-sketch" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 21s6.2-6.4 6.2-11.2A6.2 6.2 0 0 0 12 3.6a6.2 6.2 0 0 0-6.2 6.2C5.8 14.6 12 21 12 21z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <circle cx="12" cy="9.6" r="2.1" stroke="currentColor" stroke-width="1.7"/>
+          </svg>
+        </button>
+      </div>
+      <p class="sensor-nudge" data-i18n="sensorNudge">カメラ、GPSをオンにしてください</p>
+    </div>
+
     <div class="canvas-wrap" id="viewport">
       <video id="cam" playsinline webkit-playsinline muted autoplay></video>
       <canvas id="bg" width="900" height="520" aria-hidden="true"></canvas>
@@ -763,11 +1001,17 @@
       <div class="ground-label ui-chrome" id="groundLabel">ground</div>
       <p class="fs-logo" aria-hidden="true"><span>Window</span> <span>Runner</span></p>
       <button type="button" id="fsBtn" aria-label="Fullscreen" aria-pressed="false">
-        <svg class="ico-expand" viewBox="0 0 24 24" aria-hidden="true">
+        <svg class="ico-expand ico-fill" viewBox="0 0 24 24" aria-hidden="true">
           <path fill="currentColor" d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
         </svg>
-        <svg class="ico-exit" viewBox="0 0 24 24" aria-hidden="true">
+        <svg class="ico-exit ico-fill" viewBox="0 0 24 24" aria-hidden="true">
           <path fill="currentColor" d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/>
+        </svg>
+        <svg class="ico-expand ico-sketch" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M9 4.8H4.8V9M15 4.8h4.2V9M9 19.2H4.8V15M15 19.2h4.2V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <svg class="ico-exit ico-sketch" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M9 9H4.8V4.8M15 9h4.2V4.8M9 15H4.8v4.2M15 15h4.2v4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
         </svg>
       </button>
       <div class="fs-controls" id="fsControls" hidden></div>
@@ -775,12 +1019,6 @@
 
     <div class="window-bar" id="windowBar">
       <div class="dock" id="playDock">
-        <button type="button" class="icon-btn" id="camBtn" aria-label="Camera" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="currentColor" d="M20 5h-3.17l-1.83-2H9l-1.83 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-8 13c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/>
-            <circle class="cam-lens" cx="12" cy="13" r="3.35"/>
-          </svg>
-        </button>
         <div class="clone-pill" title="Clones">
           <button type="button" class="icon-btn" id="cloneDelBtn" aria-label="Remove clone" disabled>−</button>
           <button type="button" class="icon-btn" id="cloneAddBtn" aria-label="Add clone">+</button>
@@ -789,11 +1027,13 @@
           <input id="sizeSlider" type="range" min="55" max="155" value="100" step="1" aria-label="Size" />
         </div>
         <button type="button" class="icon-btn" id="faceBtn" aria-label="Face photo">
-          <svg class="face-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+          <svg class="face-ico ico-fill" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+          <svg class="face-ico ico-sketch" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.2" r="3.1" stroke="currentColor" stroke-width="1.7"/><path d="M5.2 19.2c.8-3.2 3.2-4.8 6.8-4.8s6 1.6 6.8 4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           <img class="face-avatar" id="faceAvatar" alt="" />
         </button>
         <button type="button" class="icon-btn primary" id="jumpBtn" aria-label="Jump">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"/></svg>
+          <svg class="ico-fill" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"/></svg>
+          <svg class="ico-sketch" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4.5v11.2M7.2 9.2 12 4.5l4.8 4.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 19.2h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </button>
       </div>
       <div class="face-roster" id="faceRoster" aria-label="Face roster"></div>
@@ -809,7 +1049,10 @@
         </div>
         <div class="face-pick-row">
           <button type="button" class="icon-btn" id="faceCamBtn" aria-label="Camera">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M20 5h-3.17l-1.83-2H9l-1.83 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-8 13c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/>
+              <circle class="cam-lens" cx="12" cy="13" r="3.35" fill="#fff"/>
+            </svg>
           </button>
           <button type="button" class="icon-btn" id="faceAlbumBtn" aria-label="Album">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
@@ -956,10 +1199,10 @@
     </footer>
   </div>
 
-  <div class="welcome-backdrop" id="welcomeModal" hidden>
+  <div class="welcome-backdrop is-closed" id="welcomeModal" hidden aria-hidden="true">
     <div class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
       <h2 id="welcomeTitle" data-i18n="welcomeTitle">Quick tips</h2>
-      <p data-i18n="welcome1">Move to make the runner run (GPS). Camera is an optional boost.</p>
+      <p data-i18n="welcome1">Please turn on both the camera and GPS.</p>
       <p data-i18n="welcome2">Jump, add clones, pinch to resize, and tap faces to customize.</p>
       <p data-i18n="welcome3">Tap empty space to change everyone’s size or face together.</p>
       <div class="welcome-actions">
@@ -969,6 +1212,7 @@
   </div>
 
   <script src="i18n.js"></script>
+  <script src="share.js"></script>
   <script>
 (() => {
   const canvas = document.getElementById("c");
@@ -1016,7 +1260,6 @@
   let mode = "run";
   let modeLockUntil = 0;
   let prevGaitPhase = 0;
-  let jumpT = -1; // -1 idle, 0..1 mid air
   const JUMP_DUR = 0.58;
   const MAX_PEOPLE = 4;
   const MAX_CLONES = MAX_PEOPLE - 1;
@@ -1024,12 +1267,13 @@
   let syncCountdown = 4;
 
   /** Body cosmetics (gait stays in globals). */
-  const bodyFig = { x: 0, y: 0, scale: 1, faceImg: null };
+  const bodyFig = { x: 0, y: 0, scale: 1, faceImg: null, jumpT: -1 };
   /** @type {null|"body"|number} null = nobody selected → edit all */
   let selected = null;
-  /** @type {{x:number,y:number,scale:number,faceImg:*,mode:string,modeLockUntil:number,gaitPhase:number,prevGaitPhase:number,plantLX:number,plantRX:number,prevLeftStance:boolean,prevRightStance:boolean,headLean:number}[]} */
+  /** @type {{x:number,y:number,scale:number,faceImg:*,jumpT:number,mode:string,modeLockUntil:number,gaitPhase:number,prevGaitPhase:number,plantLX:number,plantRX:number,prevLeftStance:boolean,prevRightStance:boolean,headLean:number}[]} */
   let clones = [];
   const faceRoster = document.getElementById("faceRoster");
+  const gpsBtn = document.getElementById("gpsBtn");
 
   function makeClone(x, seedMode) {
     return {
@@ -1037,6 +1281,7 @@
       y: 0,
       scale: 1,
       faceImg: null,
+      jumpT: -1,
       mode: seedMode || SPECIAL_MODES[(Math.random() * SPECIAL_MODES.length) | 0],
       modeLockUntil: performance.now() + 1800 + Math.random() * 1600,
       gaitPhase: Math.random(),
@@ -1046,6 +1291,18 @@
       prevLeftStance: false,
       prevRightStance: false,
       headLean: 0,
+    };
+  }
+
+  function jumpMotion(fig, dt, driveAmt) {
+    if (fig.jumpT >= 0) {
+      fig.jumpT += dt / JUMP_DUR;
+      if (fig.jumpT >= 1) fig.jumpT = -1;
+    }
+    const jumpU = fig.jumpT < 0 ? 0 : Math.min(1, fig.jumpT);
+    return {
+      lift: jumpU > 0 ? Math.sin(jumpU * Math.PI) * (52 + driveAmt * 36) : 0,
+      tuck: jumpU > 0 ? Math.sin(jumpU * Math.PI) : 0,
     };
   }
 
@@ -1074,7 +1331,8 @@
       if (c.faceImg) entries.push({ id: i, img: c.faceImg });
     });
     while (faceRoster.firstChild) faceRoster.removeChild(faceRoster.firstChild);
-    entries.slice(0, MAX_PEOPLE).forEach((entry) => {
+    const shown = entries.slice(0, MAX_PEOPLE);
+    shown.forEach((entry) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "icon-btn face-roster-btn";
@@ -1090,6 +1348,15 @@
       });
       faceRoster.appendChild(btn);
     });
+    // Keep layout stable in fullscreen (always reserve 4 slots)
+    if (document.body.classList.contains("is-fullscreen")) {
+      for (let i = shown.length; i < MAX_PEOPLE; i++) {
+        const slot = document.createElement("span");
+        slot.className = "face-roster-slot";
+        slot.setAttribute("aria-hidden", "true");
+        faceRoster.appendChild(slot);
+      }
+    }
   }
 
   function syncSelectedControls() {
@@ -1164,11 +1431,27 @@
     camBtn.classList.toggle("on", !!on);
     camBtn.setAttribute("aria-pressed", on ? "true" : "false");
   }
+  function syncGpsDock(on) {
+    if (!gpsBtn) return;
+    gpsBtn.classList.toggle("on", !!on);
+    gpsBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
   window.__syncCamDock = syncCamDock;
+  window.__syncGpsDock = syncGpsDock;
   camBtn.addEventListener("click", () => {
     const toggle = document.getElementById("camToggle");
     if (toggle) toggle.click();
   });
+  if (gpsBtn) {
+    gpsBtn.addEventListener("click", () => {
+      if (typeof window.__toggleGpsFromDock === "function") {
+        window.__toggleGpsFromDock();
+      } else {
+        const toggle = document.getElementById("gpsToggle");
+        if (toggle) toggle.click();
+      }
+    });
+  }
 
   // —— Face crop ——
   let cropSrc = null;
@@ -1284,9 +1567,11 @@
       if (fig) fig.faceImg = null;
     }
     cropSrc = null;
+    cropPanX = 0;
+    cropPanY = 0;
     redrawFaceCrop();
     syncSelectedControls();
-    closeFaceModal();
+    // Keep popup open — clear selection preview only
   });
 
   document.getElementById("faceApplyBtn").addEventListener("click", () => {
@@ -1373,8 +1658,13 @@
   });
 
   function triggerJump() {
-    if (jumpT >= 0 && jumpT < 0.9) return;
-    jumpT = 0;
+    const targets = selected === null
+      ? allFigures()
+      : [getSelectedFig()].filter(Boolean);
+    for (const fig of targets) {
+      if (fig.jumpT >= 0 && fig.jumpT < 0.9) continue;
+      fig.jumpT = 0;
+    }
   }
   jumpBtn.addEventListener("click", triggerJump);
   jumpBtn.addEventListener("pointerdown", (e) => {
@@ -1389,6 +1679,8 @@
   const windowBar = document.getElementById("windowBar");
   const playDock = document.getElementById("playDock");
   const fsControls = document.getElementById("fsControls");
+  const sensorBar = document.getElementById("sensorBar");
+  const sensorDock = document.getElementById("sensorDock");
   let wantFullscreen = false;
 
   function placeChrome(fullscreenOn) {
@@ -1400,16 +1692,25 @@
       playDock.classList.add("hud-dock");
       fsControls.hidden = false;
       fsControls.appendChild(playDock);
-      fsControls.appendChild(faceRoster);
+      playDock.appendChild(faceRoster);
       if (fsControls.parentElement !== viewportEl) viewportEl.appendChild(fsControls);
+      if (sensorDock) {
+        sensorDock.classList.add("sensor-dock--overlay");
+        viewportEl.appendChild(sensorDock);
+      }
     } else {
       playDock.classList.remove("hud-dock");
       playDock.classList.add("dock");
       fsControls.hidden = true;
       windowBar.appendChild(playDock);
       windowBar.appendChild(faceRoster);
+      if (sensorDock && sensorBar) {
+        sensorDock.classList.remove("sensor-dock--overlay");
+        sensorBar.insertBefore(sensorDock, sensorBar.firstChild);
+      }
     }
     if (fsBtn.parentElement !== viewportEl) viewportEl.appendChild(fsBtn);
+    syncFaceRoster();
   }
 
   function syncFsButton() {
@@ -1480,40 +1781,47 @@
   });
   syncFsButton();
 
-  // Share
-  const shareBtn = document.getElementById("shareBtn");
-  if (shareBtn) {
-    shareBtn.addEventListener("click", async () => {
-      const pack = window.__wrI18n || {};
-      const text = pack.shareText || "Look at that runner racing past the window!";
-      const url = location.href.split("#")[0];
-      const payload = `${text} ${url}`;
-      try {
-        if (navigator.share) {
-          await navigator.share({ title: "Window Runner", text, url });
-        } else if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(payload);
-          shareBtn.textContent = pack.shareCopied || "Link copied";
-          setTimeout(() => {
-            shareBtn.textContent = pack.share || "Share";
-          }, 1400);
-        } else {
-          prompt(pack.share || "Share", payload);
-        }
-      } catch (_) { /* user cancelled */ }
-    });
-  }
+  // Share handled by share.js
 
-  // First-visit tips
+  // First-visit tips (modal only — never inline on home)
   const welcomeModal = document.getElementById("welcomeModal");
   const welcomeOk = document.getElementById("welcomeOk");
-  if (welcomeModal && !localStorage.getItem("wr-howto-seen")) {
+  function closeWelcome() {
+    try { localStorage.setItem("wr-howto-seen", "1"); } catch (_) {}
+    document.documentElement.classList.add("wr-tips-done");
+    if (welcomeModal) {
+      welcomeModal.hidden = true;
+      welcomeModal.setAttribute("hidden", "");
+      welcomeModal.classList.add("is-closed");
+      welcomeModal.setAttribute("aria-hidden", "true");
+      welcomeModal.style.cssText = "display:none!important;visibility:hidden!important;position:fixed!important;width:0!important;height:0!important;overflow:hidden!important;";
+      // Remove from layout entirely so it can never sit under the footer
+      try { welcomeModal.remove(); } catch (_) {}
+    }
+  }
+  function openWelcome() {
+    if (!welcomeModal || localStorage.getItem("wr-howto-seen")) return;
     welcomeModal.hidden = false;
+    welcomeModal.removeAttribute("hidden");
+    welcomeModal.classList.remove("is-closed");
+    welcomeModal.setAttribute("aria-hidden", "false");
+    welcomeModal.style.display = "";
+    document.documentElement.classList.remove("wr-tips-done");
+  }
+  if (welcomeModal) {
+    if (localStorage.getItem("wr-howto-seen")) closeWelcome();
+    else openWelcome();
   }
   if (welcomeOk) {
-    welcomeOk.addEventListener("click", () => {
-      localStorage.setItem("wr-howto-seen", "1");
-      welcomeModal.hidden = true;
+    welcomeOk.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closeWelcome();
+    });
+  }
+  if (welcomeModal) {
+    welcomeModal.addEventListener("click", (e) => {
+      if (e.target === welcomeModal) closeWelcome();
     });
   }
 
@@ -2356,14 +2664,6 @@
     idlePhase += dt * 2.4;
     travelX += (0 - travelX) * (1 - Math.exp(-dt * 8));
 
-    if (jumpT >= 0) {
-      jumpT += dt / JUMP_DUR;
-      if (jumpT >= 1) jumpT = -1;
-    }
-    const jumpU = jumpT < 0 ? 0 : Math.min(1, jumpT);
-    const jumpLift = jumpU > 0 ? Math.sin(jumpU * Math.PI) * (52 + drive * 36) : 0;
-    const jumpTuck = jumpU > 0 ? Math.sin(jumpU * Math.PI) : 0;
-
     // —— Body gait ——
     const P = paramsFromSpeed(drive, mode);
     const cycleHz = P.mode === "jump" ? P.pitch : P.pitch / 2;
@@ -2390,13 +2690,17 @@
     mLean.textContent = `${(P.lean * 180 / Math.PI).toFixed(0)}°`;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.beginPath();
-    ctx.moveTo(40, GROUND_Y);
-    ctx.lineTo(canvas.width - 40, GROUND_Y);
-    ctx.strokeStyle = "rgba(60, 64, 67, 0.2)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    // Hide ground guide line while the live camera is the backdrop
+    if (scenery.source !== "camera") {
+      ctx.beginPath();
+      ctx.moveTo(40, GROUND_Y);
+      ctx.lineTo(canvas.width - 40, GROUND_Y);
+      ctx.strokeStyle = "rgba(60, 64, 67, 0.2)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
 
+    const bodyJump = jumpMotion(bodyFig, dt, drive);
     const bodySt = {
       gaitPhase,
       plantLX,
@@ -2405,7 +2709,7 @@
       prevRightStance,
       headLean: headState.lean,
     };
-    const bodyPose = buildPose(bodySt, P, jumpLift, jumpTuck, idlePhase, 1 - P.move, dt);
+    const bodyPose = buildPose(bodySt, P, bodyJump.lift, bodyJump.tuck, idlePhase, 1 - P.move, dt);
     // write plant/head back to body globals
     plantLX = bodySt.plantLX;
     plantRX = bodySt.plantRX;
@@ -2429,7 +2733,8 @@
       } else if (drive < 0.02 && !ALWAYS_ON.has(c.mode)) {
         c.mode = "run";
       }
-      const cPose = buildPose(c, cP, jumpLift, jumpTuck, idlePhase, 1 - cP.move, dt);
+      const cJump = jumpMotion(c, dt, drive);
+      const cPose = buildPose(c, cP, cJump.lift, cJump.tuck, idlePhase, 1 - cP.move, dt);
       paintFigure(cPose, c, selected === ci);
     }
     } catch (err) {
@@ -2497,6 +2802,35 @@
     let gpsSeenAt = 0;
     let gpsHaveFix = false;
     let gpsStatus = "未開始";
+    let gpsLastLat = null;
+    let gpsLastLon = null;
+    let gpsLastTs = 0;
+
+    function haversineM(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toR = Math.PI / 180;
+      const dLat = (lat2 - lat1) * toR;
+      const dLon = (lon2 - lon1) * toR;
+      const a = Math.sin(dLat / 2) ** 2
+        + Math.cos(lat1 * toR) * Math.cos(lat2 * toR) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+    }
+
+    function speedFromPosition(pos) {
+      const lat = pos.coords && pos.coords.latitude;
+      const lon = pos.coords && pos.coords.longitude;
+      const ts = (pos.timestamp != null ? pos.timestamp : Date.now());
+      if (lat == null || lon == null || !isFinite(lat) || !isFinite(lon)) return null;
+      let s = null;
+      if (gpsLastLat != null && gpsLastLon != null && gpsLastTs > 0) {
+        const dt = Math.max(0.35, (ts - gpsLastTs) / 1000);
+        s = haversineM(gpsLastLat, gpsLastLon, lat, lon) / dt;
+      }
+      gpsLastLat = lat;
+      gpsLastLon = lon;
+      gpsLastTs = ts;
+      return s;
+    }
     let visionBoost = 0;
     const GPS_FULL_MPS = 10; // ~36 km/h → full run effort
     const GPS_STOP_MPS = 0.5;
@@ -2630,34 +2964,72 @@
       if (gpsStatusEl) gpsStatusEl.textContent = text;
     }
 
+    function openGpsPermissionHelp() {
+      // Best-effort: browser prompt comes from geolocation itself.
+      // On Android Chrome, also nudge toward location / app settings.
+      try {
+        const ua = navigator.userAgent || "";
+        if (/Android/i.test(ua)) {
+          const intents = [
+            "intent:#Intent;action=android.settings.LOCATION_SOURCE_SETTINGS;end",
+            "intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;end",
+          ];
+          for (const href of intents) {
+            try {
+              const a = document.createElement("a");
+              a.href = href;
+              a.rel = "noopener";
+              a.style.display = "none";
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              break;
+            } catch (_) { /* try next */ }
+          }
+        }
+      } catch (_) { /* ignore */ }
+    }
+
     function startGps() {
       if (!navigator.geolocation) {
         setGpsStatus("非対応");
+        if (typeof window.__syncGpsDock === "function") window.__syncGpsDock(false);
         return;
       }
-      if (gpsWatch != null) return;
+      if (gpsWatch != null) {
+        if (typeof window.__syncGpsDock === "function") window.__syncGpsDock(true);
+        return;
+      }
       setGpsStatus("取得中…");
       try {
         gpsWatch = navigator.geolocation.watchPosition((pos) => {
           gpsSeenAt = performance.now();
-          const s = pos.coords && pos.coords.speed;
-          if (s == null || !isFinite(s)) {
-            gpsMps = null;
-            setGpsStatus("速度なし");
-            return;
+          let s = pos.coords && pos.coords.speed;
+          if (s == null || !isFinite(s) || s < 0) {
+            s = speedFromPosition(pos);
+            if (s == null || !isFinite(s)) s = 0;
+          } else {
+            speedFromPosition(pos); // keep last lat/lon fresh
           }
           gpsHaveFix = true;
           gpsMps = s < GPS_STOP_MPS ? 0 : s;
-          setGpsStatus("取得中");
+          setGpsStatus(gpsMps <= 0 ? "停止中" : "取得中");
           gpsToggle.textContent = "停止";
           gpsToggle.classList.add("on");
+          if (typeof window.__syncGpsDock === "function") window.__syncGpsDock(true);
         }, (err) => {
           const code = err && err.code;
           setGpsStatus(code === 1 ? "未許可" : code === 3 ? "タイムアウト" : "取得不可");
+          if (code === 1) openGpsPermissionHelp();
+          if (typeof window.__syncGpsDock === "function") window.__syncGpsDock(false);
         }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
+        gpsToggle.textContent = "停止";
+        gpsToggle.classList.add("on");
+        if (typeof window.__syncGpsDock === "function") window.__syncGpsDock(true);
       } catch (_) {
         setGpsStatus("非対応");
         gpsWatch = null;
+        if (typeof window.__syncGpsDock === "function") window.__syncGpsDock(false);
       }
     }
 
@@ -2668,9 +3040,15 @@
         }
       } catch (_) { /* ignore */ }
       gpsWatch = null;
+      gpsHaveFix = false;
+      gpsMps = null;
+      gpsLastLat = null;
+      gpsLastLon = null;
+      gpsLastTs = 0;
       gpsToggle.textContent = "開始";
       gpsToggle.classList.remove("on");
       if (gpsStatus !== "未許可" && gpsStatus !== "非対応") setGpsStatus("停止");
+      if (typeof window.__syncGpsDock === "function") window.__syncGpsDock(false);
     }
 
     gpsToggle.addEventListener("click", () => {
@@ -2680,6 +3058,16 @@
         if (scenery.source !== "camera") setSource("camera");
       }
     });
+
+    window.__toggleGpsFromDock = () => {
+      if (gpsWatch != null) {
+        stopGps();
+        return;
+      }
+      startGps();
+      if (scenery.source !== "camera") setSource("camera");
+    };
+    if (typeof window.__syncGpsDock === "function") window.__syncGpsDock(false);
 
     function askMotionFromGesture() {
       try {
@@ -3091,27 +3479,32 @@
     }
 
     function drawCloud(cx, cy, s) {
+      // Flat solid cloud — fill each blob separately (avoids winding holes)
       bgCtx.fillStyle = "#ffffff";
-      bgCtx.beginPath();
-      bgCtx.ellipse(cx, cy, 28 * s, 16 * s, 0, 0, Math.PI * 2);
-      bgCtx.ellipse(cx - 22 * s, cy + 2 * s, 18 * s, 12 * s, 0, 0, Math.PI * 2);
-      bgCtx.ellipse(cx + 22 * s, cy + 3 * s, 18 * s, 12 * s, 0, 0, Math.PI * 2);
-      bgCtx.ellipse(cx - 8 * s, cy - 10 * s, 16 * s, 12 * s, 0, 0, Math.PI * 2);
-      bgCtx.ellipse(cx + 10 * s, cy - 9 * s, 15 * s, 11 * s, 0, 0, Math.PI * 2);
-      bgCtx.fill();
+      const blobs = [
+        [cx - 20 * s, cy + 3 * s, 15 * s],
+        [cx + 18 * s, cy + 4 * s, 14 * s],
+        [cx - 4 * s, cy - 8 * s, 17 * s],
+        [cx + 10 * s, cy - 5 * s, 14 * s],
+        [cx + 2 * s, cy + 2 * s, 16 * s],
+      ];
+      for (const [x, y, r] of blobs) {
+        bgCtx.beginPath();
+        bgCtx.arc(x, y, r, 0, Math.PI * 2);
+        bgCtx.fill();
+      }
+      bgCtx.fillRect(cx - 28 * s, cy - 1 * s, 56 * s, 16 * s);
     }
 
     function drawTree(cx, groundY, s) {
-      const trunkW = 10 * s;
-      const trunkH = 34 * s;
+      const trunkW = 9 * s;
+      const trunkH = 32 * s;
       bgCtx.fillStyle = TREE_BRANCH;
       bgCtx.fillRect(cx - trunkW / 2, groundY - trunkH, trunkW, trunkH);
+      // Flat filled canopy — one solid circle
       bgCtx.fillStyle = TREE_GREEN;
       bgCtx.beginPath();
-      bgCtx.ellipse(cx, groundY - trunkH - 6 * s, 28 * s, 22 * s, 0, 0, Math.PI * 2);
-      bgCtx.ellipse(cx - 18 * s, groundY - trunkH + 4 * s, 18 * s, 16 * s, 0, 0, Math.PI * 2);
-      bgCtx.ellipse(cx + 18 * s, groundY - trunkH + 4 * s, 18 * s, 16 * s, 0, 0, Math.PI * 2);
-      bgCtx.ellipse(cx, groundY - trunkH - 22 * s, 16 * s, 14 * s, 0, 0, Math.PI * 2);
+      bgCtx.arc(cx, groundY - trunkH - 4 * s, 26 * s, 0, Math.PI * 2);
       bgCtx.fill();
     }
 
@@ -3142,7 +3535,8 @@
       const gap = 26;
       const period = dash + gap;
       const dashShift = wrapMod(ox, period);
-      const dashY = roadTop + Math.floor((h - roadTop) * 0.42);
+      // Higher on the road so the bottom-right fullscreen control stays clear
+      const dashY = roadTop + Math.floor((h - roadTop) * 0.2);
       bgCtx.fillStyle = "#ffffff";
       for (let x = -dashShift - period; x < w + period; x += period) {
         bgCtx.fillRect(Math.round(x), dashY, dash, 7);
@@ -3243,20 +3637,22 @@
     }
 
     function applyHybrid(now) {
+      const gpsLive = gpsWatch != null;
       const fresh = gpsHaveFix && gpsMps != null && (now - gpsSeenAt) < 5000;
       let via = "デモ";
       let base;
       if (fresh) {
         const target = gpsMps < GPS_STOP_MPS ? 0 : gpsMps;
-        gpsEma += (target - gpsEma) * 0.18;
+        gpsEma += (target - gpsEma) * 0.22;
         if (gpsEma < GPS_STOP_MPS) gpsEma = 0;
         base = clamp(gpsEma / GPS_FULL_MPS * 100, 0, 100);
         via = "gps";
-      } else if (gpsHaveFix) {
-        gpsEma *= 0.985;
+      } else if (gpsHaveFix || gpsLive) {
+        // GPS on but stale / waiting — never fall back to demo scroll speed
+        gpsEma *= 0.92;
         if (gpsEma < GPS_STOP_MPS) gpsEma = 0;
         base = clamp(gpsEma / GPS_FULL_MPS * 100, 0, 100);
-        via = gpsMps == null ? "減衰" : "途切れ";
+        via = !gpsHaveFix ? "待機" : (gpsMps == null ? "減衰" : "途切れ");
       } else {
         base = Number(testScrollEl.value) || 0;
         gpsEma = base / 100 * GPS_FULL_MPS;
@@ -3264,11 +3660,16 @@
       }
       const mag = Math.abs(lastDx);
       const gain = Math.max(0.5, Number(gainEl.value) / 100);
-      visionBoost = clamp(mag / (180 / gain), 0, 1) * 0.2;
+      // Vision is boost-only on a GPS base; at true stop, ignore residual flow so the runner halts
+      visionBoost = base <= 0.5
+        ? 0
+        : clamp(mag / (180 / gain), 0, 1) * 0.2;
       const finalSp = clamp(base * (1 + visionBoost), 0, 100);
       const alpha = Number(smoothEl.value) / 100;
       const k = Math.max(0.35, 1 - alpha);
       ema = ema + k * (finalSp - ema);
+      if (base <= 0.5 && visionBoost <= 0) ema *= 0.85;
+      if (ema < 0.4) ema = 0;
       scenery.rawSpeed = base;
       scenery.targetSpeed = clamp(ema, 0, 100);
       scenery.gpsVia = via;

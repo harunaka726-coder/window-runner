@@ -4,50 +4,62 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>How to play — Window Runner</title>
+  <link rel="icon" href="pictures/icon.png" type="image/png" />
+  <link rel="apple-touch-icon" href="pictures/icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,600;8..144,700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="site.css" />
 </head>
 <body class="site-page">
-  <header class="site-main" style="padding-bottom:0;display:flex;justify-content:space-between;align-items:center;gap:1rem;">
-    <a href="index.html" class="top-btn" data-i18n="backHome">← Home</a>
-    <div class="top-actions">
-      <div class="lang-wrap">
-        <svg class="globe" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-3.1a15.5 15.5 0 0 0-1.4-3.6A8.03 8.03 0 0 1 18.9 8zM12 4c.8 0 2.1 1.7 2.8 4H9.2C9.9 5.7 11.2 4 12 4zM4.1 14A7.96 7.96 0 0 1 4 12c0-.7.1-1.4.2-2h3.3c-.1.7-.2 1.3-.2 2s.1 1.3.2 2H4.1zm1 2h3.1c.3 1.3.8 2.6 1.4 3.6A8.03 8.03 0 0 1 5.1 16zM8.2 8H5.1A8.03 8.03 0 0 1 8.2 4.4 15.5 15.5 0 0 0 8.2 8zM12 20c-.8 0-2.1-1.7-2.8-4h5.6c-.7 2.3-2 4-2.8 4zm3.5-6H8.5c-.1-.7-.2-1.3-.2-2s.1-1.3.2-2h7c.1.7.2 1.3.2 2s-.1 1.3-.2 2zm.3 5.6c.6-1 .1-2.3 1.4-3.6h3.1a8.03 8.03 0 0 1-4.5 3.6zM16.5 8c.3-1.3.8-2.6 1.4-3.6A8.03 8.03 0 0 1 18.9 8h-2.4z"/></svg>
-        <label class="visually-hidden" for="langSelect" data-i18n="language">Language</label>
-        <select id="langSelect" aria-label="Language">
-          <option value="auto">Auto</option>
-          <option value="en">English</option>
-          <option value="es">Español</option>
-          <option value="zh">中文</option>
-          <option value="ja">日本語</option>
-        </select>
+  <div class="stage">
+    <header class="app-header">
+      <a class="logo" href="index.html" aria-label="Window Runner">
+        <img class="logo-icon" src="pictures/icon.png" width="28" height="28" alt="" />
+        <span class="logo-a">Window</span><span class="logo-b">Runner</span>
+      </a>
+      <div class="top-actions">
+        <a class="top-btn icon-only" href="index.html" data-i18n-aria="backHome" aria-label="Back" title="Back">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+        </a>
+        <button type="button" class="top-btn icon-only" id="shareBtn" data-share data-i18n-aria="share" aria-label="Share" title="Share">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+        </button>
+        <div class="lang-wrap icon-only">
+          <svg class="globe" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-3.1a15.5 15.5 0 0 0-1.4-3.6A8.03 8.03 0 0 1 18.9 8zM12 4c.8 0 2.1 1.7 2.8 4H9.2C9.9 5.7 11.2 4 12 4zM4.1 14A7.96 7.96 0 0 1 4 12c0-.7.1-1.4.2-2h3.3c-.1.7-.2 1.3-.2 2s.1 1.3.2 2H4.1zm1 2h3.1c.3 1.3.8 2.6 1.4 3.6A8.03 8.03 0 0 1 5.1 16zM8.2 8H5.1A8.03 8.03 0 0 1 8.2 4.4 15.5 15.5 0 0 0 8.2 8zM12 20c-.8 0-2.1-1.7-2.8-4h5.6c-.7 2.3-2 4-2.8 4zm3.5-6H8.5c-.1-.7-.2-1.3-.2-2s.1-1.3.2-2h7c.1.7.2 1.3.2 2s-.1 1.3-.2 2zm.3 5.6c.6-1 .1-2.3 1.4-3.6h3.1a8.03 8.03 0 0 1-4.5 3.6zM16.5 8c.3-1.3.8-2.6 1.4-3.6A8.03 8.03 0 0 1 18.9 8h-2.4z"/></svg>
+          <label class="visually-hidden" for="langSelect" data-i18n="language">Language</label>
+          <select id="langSelect" aria-label="Language" title="Language">
+            <option value="auto">Auto</option>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="zh">中文</option>
+            <option value="ja">日本語</option>
+          </select>
+        </div>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <main class="site-main">
-    <h1 style="color:var(--orange);font-size:1.6rem;margin-bottom:0.75rem;" data-i18n="howtoTitle">How to play</h1>
-    <p style="color:var(--muted);margin-bottom:1rem;" data-i18n="howtoLead">Turn car-window motion into a little runner on your screen.</p>
+    <main class="howto-body">
+      <h1 style="color:var(--ink);font-size:1.6rem;margin-bottom:0.85rem;" data-i18n="howtoTitle">How to play</h1>
 
-    <section class="howto-card">
-      <h2 data-i18n="howto1Title">1. Start moving</h2>
-      <p data-i18n="howto1Body">With GPS available, the runner speeds up as you move. You can also use the test background or a manual slider in settings.</p>
-    </section>
-    <section class="howto-card">
-      <h2 data-i18n="howto2Title">2. Optional camera boost</h2>
-      <p data-i18n="howto2Body">Tap the camera button to add a small motion boost from sideways scenery flow. GPS stays the main speed source.</p>
-    </section>
-    <section class="howto-card">
-      <h2 data-i18n="howto3Title">3. Jump, clones, and faces</h2>
-      <p data-i18n="howto3Body">Use JUMP for a hop. Add clones with +, drag them, pinch to resize, and tap a figure to customize size or face. Tap empty space to edit everyone at once.</p>
-    </section>
-    <section class="howto-card">
-      <h2 data-i18n="howto4Title">4. Fullscreen</h2>
-      <p data-i18n="howto4Body">Use the corner fullscreen control for a landscape view. Controls stay on-screen; the face button remains available.</p>
-    </section>
-  </main>
+      <section class="howto-card">
+        <h2 data-i18n="howto1Title">1. Turn on camera and GPS</h2>
+        <p data-i18n="howto1Body">Please turn on both the camera and GPS.</p>
+      </section>
+      <section class="howto-card">
+        <h2 data-i18n="howto2Title">2. Start moving</h2>
+        <p data-i18n="howto2Body">From the on-screen image and GPS, the runner walks, runs, or rests.</p>
+      </section>
+      <section class="howto-card">
+        <h2 data-i18n="howto3Title">3. Jump, clones, and face change</h2>
+        <p data-i18n="howto3Body">Use the ↑ button to hop. Add clones with +, drag them, pinch to resize, and tap a figure to customize size or face. Tap empty space to edit everyone at once.</p>
+      </section>
+      <section class="howto-card">
+        <h2 data-i18n="howto4Title">4. Fullscreen</h2>
+        <p data-i18n="howto4Body">The fullscreen button switches to landscape view.</p>
+      </section>
+    </main>
+  </div>
 
   <div class="site-chrome">
     <div class="ad-slot" aria-hidden="true"></div>
@@ -63,5 +75,6 @@
 
   <style>.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}</style>
   <script src="i18n.js"></script>
+  <script src="share.js"></script>
 </body>
 </html>
