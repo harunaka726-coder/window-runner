@@ -344,9 +344,9 @@
       flex-shrink: 0;
     }
 
-    .hud-dock .clone-pill .icon-btn {
-      width: 2.05rem;
-      height: 2.05rem;
+    .hud-dock .clone-btn {
+      width: 2.35rem;
+      height: 2.35rem;
     }
 
     .hud-dock .size-pill {
@@ -474,25 +474,12 @@
     }
 
 
-    .clone-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.1rem;
-      padding: 0.15rem;
-      border-radius: 999px;
-      background: #fff;
-      border: 1px solid var(--line);
-      box-shadow: none;
-      flex-shrink: 0;
-    }
-
-    .clone-pill .icon-btn {
-      box-shadow: none;
-      width: 2.35rem;
-      height: 2.35rem;
+    .clone-btn {
+      border-radius: 50% !important;
       font-size: 1.25rem;
       font-weight: 600;
       line-height: 1;
+      flex-shrink: 0;
     }
 
     .dock .icon-btn.primary {
@@ -1019,10 +1006,8 @@
 
     <div class="window-bar" id="windowBar">
       <div class="dock" id="playDock">
-        <div class="clone-pill" title="Clones">
-          <button type="button" class="icon-btn" id="cloneDelBtn" aria-label="Remove clone" disabled>−</button>
-          <button type="button" class="icon-btn" id="cloneAddBtn" aria-label="Add clone">+</button>
-        </div>
+        <button type="button" class="icon-btn clone-btn" id="cloneDelBtn" aria-label="Remove clone" disabled>−</button>
+        <button type="button" class="icon-btn clone-btn" id="cloneAddBtn" aria-label="Add clone">+</button>
         <div class="size-pill" title="Size">
           <input id="sizeSlider" type="range" min="55" max="155" value="100" step="1" aria-label="Size" />
         </div>
@@ -1359,6 +1344,68 @@
     }
   }
 
+  const PLAY_STATE_KEY = "wr-play-state-v1";
+
+  function figToSave(f) {
+    return {
+      x: f.x || 0,
+      y: f.y || 0,
+      scale: f.scale || 1,
+      face: (f.faceImg && f.faceImg.src) ? f.faceImg.src : null,
+      mode: f.mode || null,
+    };
+  }
+
+  function savePlayState() {
+    try {
+      const data = {
+        body: figToSave(bodyFig),
+        clones: clones.map(figToSave),
+        selected,
+      };
+      sessionStorage.setItem(PLAY_STATE_KEY, JSON.stringify(data));
+    } catch (_) { /* quota / private mode */ }
+  }
+
+  function loadImageSrc(src) {
+    return new Promise((resolve) => {
+      if (!src) { resolve(null); return; }
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
+
+  async function restorePlayState() {
+    let raw = null;
+    try { raw = sessionStorage.getItem(PLAY_STATE_KEY); } catch (_) { return; }
+    if (!raw) return;
+    let data;
+    try { data = JSON.parse(raw); } catch (_) { return; }
+    if (!data || !data.body) return;
+    bodyFig.x = Number(data.body.x) || 0;
+    bodyFig.y = Number(data.body.y) || 0;
+    bodyFig.scale = Number(data.body.scale) || 1;
+    bodyFig.faceImg = await loadImageSrc(data.body.face);
+    clones.length = 0;
+    const list = Array.isArray(data.clones) ? data.clones.slice(0, MAX_CLONES) : [];
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      const c = makeClone(item.x != null ? item.x : CLONE_SLOTS[i] || 0);
+      c.y = Number(item.y) || 0;
+      c.scale = Number(item.scale) || 1;
+      if (item.mode) c.mode = item.mode;
+      c.faceImg = await loadImageSrc(item.face);
+      clones.push(c);
+    }
+    selected = data.selected === undefined ? null : data.selected;
+    if (typeof selected === "number" && (selected < 0 || selected >= clones.length)) {
+      selected = clones.length ? Math.min(selected, clones.length - 1) : null;
+    }
+    if (selected === "body" && !bodyFig) selected = null;
+  }
+
   function syncSelectedControls() {
     if (selected === null) {
       // Nobody selected → show shared size if uniform, else body scale
@@ -1381,9 +1428,8 @@
     }
     syncFaceRoster();
     syncCloneButtons();
+    savePlayState();
   }
-
-  syncSelectedControls();
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -1417,10 +1463,19 @@
       if (fig) fig.scale = s;
     }
     sizeSlider.value = String(Math.round(s * 100));
+    savePlayState();
   }
 
   sizeSlider.addEventListener("input", () => {
     applyFigureScale((Number(sizeSlider.value) || 100) / 100);
+  });
+
+  restorePlayState().then(() => {
+    syncSelectedControls();
+  });
+  window.addEventListener("pagehide", savePlayState);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") savePlayState();
   });
 
   function syncFaceAvatar() {
